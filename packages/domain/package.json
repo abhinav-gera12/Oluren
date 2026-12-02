@@ -14,5 +14,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "node --experimental-strip-types --test test/quote.test.ts"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
   }
 }
