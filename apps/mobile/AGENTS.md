@@ -10,24 +10,19 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+This app uses npm. There is no `bun.lock`.
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo install <package>  # ALWAYS use instead of npm install <package> — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npx tsc --noEmit            # typecheck, from apps/mobile so the local TypeScript is used
 ```
 
-Run lint and typecheck before declaring any task done.
+The join page is http://localhost:8081/qrcode while Expo is running.
 
-## Navigation & Routing
+## Navigation
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+This app uses React Navigation in `App.tsx` and screens in `src/screens/`. Do not add Expo Router or `src/app/`. The `/qrcode` page is a web-only branch in `App.tsx`, implemented in `src/screens/QrJoin.web.tsx`.
 
 ## Building with EAS
 

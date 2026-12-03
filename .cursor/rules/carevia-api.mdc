@@ -1,0 +1,13 @@
+---
+description: CareVia Django API conventions for quotes, bookings, and money
+globs: backend/**/*
+alwaysApply: false
+---
+
+# API
+
+- The API is Django in `backend`. Run it with `python manage.py runserver 8000`.
+- Set `POSTGRES_HOST` to use Postgres. Without it, Django uses SQLite. Tests use SQLite on purpose.
+- Store money as integer paise. The sandbox payment amount is the quote total, not a number typed by the client.
+- Reject a visit date that is not `YYYY-MM-DD`. An empty preferred date stays null.
+- A decline after payment writes a full refund ledger entry.

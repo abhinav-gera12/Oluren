@@ -1,9 +1,13 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { cookies } from 'next/headers'
+import { ColorModeProvider, type ColorMode } from './color-mode'
 import './globals.css'
 
+const colorModeScript = `(function(){try{var k='carevia-color-mode';var m=localStorage.getItem(k);if(m!=='dark'&&m!=='light')m=document.documentElement.classList.contains('dark')?'dark':'light';var h=document.documentElement;h.classList.remove('light','dark');h.classList.add(m);h.style.colorScheme=m;}catch(e){}})();`
+
 export const metadata: Metadata = {
-  title: 'Carevia — Trusted care. Right at home.',
+  title: 'CareVia — Trusted care. Right at home.',
   description: 'Find verified nurses, caregivers and healthcare professionals for thoughtful care at home.',
   generator: 'v0.app',
   icons: {
@@ -26,19 +30,23 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'light',
-  themeColor: '#f7f8f6',
+  colorScheme: 'normal',
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const saved = (await cookies()).get('carevia-color-mode')?.value
+  const mode: ColorMode = saved === 'dark' ? 'dark' : 'light'
   return (
-    <html lang="en">
+    <html lang="en" className={mode} style={{ colorScheme: mode }} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: colorModeScript }} />
+      </head>
       <body className="antialiased">
-        {children}
+        <ColorModeProvider initialMode={mode}>{children}</ColorModeProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

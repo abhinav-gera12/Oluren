@@ -1,0 +1,15 @@
+---
+description: CareVia product limits for prices, bookings, and naming
+alwaysApply: true
+---
+
+# CareVia
+
+Django owns the quote, the booking state, and the ledger. The website and the phone app display that result. They do not calculate a price, a travel fee, or a commission.
+
+- Money is integer paise. The customer pays the service fee plus the travel fee. Commission is 15% of the service fee and comes out of the caregiver payout.
+- The first 5 km are free. After that, travel is ₹20 per extra km, paid to the caregiver.
+- A visit is confirmed only when the state is ACCEPTED. Sandbox payment alone leaves it PAID.
+- Cities: Chandigarh, Mohali, Panchkula. Services: home nursing, elderly care, general caregiving.
+- On screen the name is CareVia. Do not rename the `carevia` package, CSS files, database, or `carevia-color-mode`.
+- Do not invent a GSTIN, a street address, a stored care circle, a support inbox, or an invoice. Those are not in this build.

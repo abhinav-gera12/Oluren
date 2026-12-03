@@ -1,164 +1,199 @@
-import { useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useEffect, useState } from "react"
+import { Pressable, Text, TextInput, View } from "react-native"
+import type { NativeStackScreenProps } from "@react-navigation/native-stack"
 import {
-  catalogue,
-  cities,
-  inr,
-  providersFor,
-  travelFeeInr,
-  type CareRole,
-} from "../domain";
-import type { RootStackParamList } from "../navigation";
-import { colors, styles } from "../theme";
-import { PrimaryButton, Screen } from "../components/ui";
+  confirmSandboxPayment,
+  createBooking,
+  createQuote,
+  getCatalogue,
+  inrFromPaise,
+  listProfessionals,
+  serviceTitle,
+  type CareQuote,
+  type Professional,
+} from "../api"
+import { HOURS } from "../domain"
+import type { RootStackParamList } from "../navigation"
+import { useTheme } from "../theme"
+import { PrimaryButton, Receipt, Screen, SecondaryButton } from "../components/ui"
 
-const ROLE_LABEL: Record<CareRole, string> = {
-  helper: "helper",
-  nurse: "nurse",
-  doctor: "doctor",
-};
+const STEPS = ["Patient", "Care", "Schedule", "Location", "Review"] as const
 
-type Props = NativeStackScreenProps<RootStackParamList, "Book">;
+function visitDateOk(value: string) {
+  if (value === "") return true
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split("-").map(Number)
+  const parsed = new Date(year, month - 1, day)
+  return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day
+}
+
+type Props = NativeStackScreenProps<RootStackParamList, "Book">
 
 export function BookScreen({ navigation, route }: Props) {
-  const initialRole = route.params?.role ?? "helper";
-  const initialItem =
-    catalogue.find((item) => item.role === initialRole) ?? catalogue[0];
-  const [city, setCity] = useState<string | null>("Delhi NCR");
-  const [catalogueId, setCatalogueId] = useState(initialItem.id);
-  const [phone, setPhone] = useState("");
-  const [callbackNoted, setCallbackNoted] = useState(false);
+  const { professionalId } = route.params
+  const { styles, palette } = useTheme()
+  const [person, setPerson] = useState<Professional | null>(null)
+  const [step, setStep] = useState(0)
+  const [service, setService] = useState(route.params.serviceCode ?? "")
+  const [hours, setHours] = useState<number>(4)
+  const [visitDate, setVisitDate] = useState("")
+  const [quote, setQuote] = useState<CareQuote | null>(null)
+  const [error, setError] = useState("")
+  const [paying, setPaying] = useState(false)
+  const [paidReference, setPaidReference] = useState("")
+  const [paidState, setPaidState] = useState("")
 
-  const item = catalogue.find((entry) => entry.id === catalogueId) ?? catalogue[0];
-  const matches = useMemo(
-    () => providersFor(item.role, city ?? undefined),
-    [item.role, city],
-  );
+  useEffect(() => {
+    getCatalogue()
+      .then((catalogue) => Promise.all(catalogue.cities.map((city) => listProfessionals(city.name).catch(() => ({ professionals: [] as Professional[] })))))
+      .then((results) => {
+        const found = results.flatMap((result) => result.professionals).find((item) => item.id === professionalId) ?? null
+        const requested = route.params.serviceCode
+        setPerson(found)
+        setService(found && requested && found.service_codes.includes(requested) ? requested : found?.service_codes[0] ?? "")
+        if (!found) setError("That profile is not in the current city list.")
+      })
+      .catch((reason: unknown) => {
+        setError(reason instanceof Error ? reason.message : "CareVia could not load this profile.")
+      })
+  }, [professionalId, route.params.serviceCode])
 
-  const chooseCity = (next: string | null) => {
-    setCity(next);
-    setCallbackNoted(false);
-  };
+  useEffect(() => {
+    if (step !== 4 || !service) return
+    let cancelled = false
+    setQuote(null)
+    setError("")
+    createQuote({ professional_id: professionalId, service_code: service, duration_hours: hours })
+      .then((next) => {
+        if (!cancelled) setQuote(next)
+      })
+      .catch((reason: unknown) => {
+        if (!cancelled) setError(reason instanceof Error ? reason.message : "The price could not be loaded.")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [step, professionalId, service, hours])
+
+  const pay = async () => {
+    if (!quote) return
+    setPaying(true)
+    setError("")
+    try {
+      const opened = await createBooking(quote.id, visitDate || undefined)
+      const paid = await confirmSandboxPayment(opened.id, `mobile-${opened.id}-${Date.now()}`)
+      setPaidReference(paid.booking.reference)
+      setPaidState(paid.booking.state)
+    } catch (reason: unknown) {
+      setError(reason instanceof Error ? reason.message : "Payment could not be completed. The visit is not booked.")
+    } finally {
+      setPaying(false)
+    }
+  }
+
+  if (paidReference) {
+    return (
+      <Screen lightStatus>
+        <Text style={styles.cardTitle}>Payment received.</Text>
+        <Text style={styles.body}>
+          {person?.name ?? "The professional"} still has to accept. Reference {paidReference}. Status {paidState}.
+        </Text>
+        <Text style={styles.meta}>Sandbox payment. The visit is confirmed only after acceptance.</Text>
+        <PrimaryButton label="View my bookings" onPress={() => navigation.navigate("Bookings")} />
+      </Screen>
+    )
+  }
 
   return (
     <Screen lightStatus>
-      <Text style={styles.section}>City</Text>
-      <View style={styles.wrap}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: city === null }}
-          onPress={() => chooseCity(null)}
-          style={[styles.chip, city === null && styles.chipOn]}
-        >
-          <Text style={[styles.chipText, city === null && styles.chipTextOn]}>Any city</Text>
-        </Pressable>
-        {cities.map((name) => {
-          const selected = city === name;
-          return (
-            <Pressable
-              key={name}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => chooseCity(name)}
-              style={[styles.chip, selected && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextOn]}>{name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Text style={styles.section}>Step {step + 1} of {STEPS.length}</Text>
+      <Text style={styles.cardTitle}>{STEPS[step]}</Text>
+      {!person && !error ? <Text style={styles.body}>Loading the CareVia profile…</Text> : null}
+      {person ? <Text style={styles.meta}>{person.name} · {person.role}</Text> : null}
 
-      <Text style={styles.section}>Care</Text>
-      {catalogue.map((entry) => {
-        const selected = entry.id === item.id;
-        return (
-          <Pressable
-            key={entry.id}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => setCatalogueId(entry.id)}
-            style={[styles.card, selected && styles.cardSelected]}
-          >
-            <Text style={styles.cardTitle}>{entry.title}</Text>
-            <Text style={styles.body}>{entry.blurb}</Text>
-            <Text style={styles.meta}>{entry.hours} {entry.hours === 1 ? "hour" : "hours"}</Text>
-          </Pressable>
-        );
-      })}
-
-      <Text style={styles.section}>
-        {city ? `${ROLE_LABEL[item.role]} in ${city}` : `${ROLE_LABEL[item.role]} in any city`}
-      </Text>
-
-      {matches.length === 0 ? (
+      {step === 0 ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>No one on the roster</Text>
-          <Text style={styles.ink}>
-            {city
-              ? `No verified ${ROLE_LABEL[item.role]} covers ${city}.`
-              : `No verified ${ROLE_LABEL[item.role]} is on the roster in any city.`}
-          </Text>
-          <Text style={styles.body}>
-            Oluren does not invent people to fill a gap. The list stays empty until someone real is verified for this work.
-          </Text>
-          {city ? (
-            <PrimaryButton label="Any city" onPress={() => chooseCity(null)} />
-          ) : null}
-          <Text style={styles.body}>
-            Callback: leave a phone number and Oluren can call when a verified {ROLE_LABEL[item.role]} covers {city ?? "a city you need"}. This demo keeps the number on this screen only. It is not uploaded, and it does not add a caregiver.
-          </Text>
-          <TextInput
-            value={phone}
-            onChangeText={(value) => {
-              setPhone(value);
-              setCallbackNoted(false);
-            }}
-            keyboardType="phone-pad"
-            placeholder="Phone number"
-            placeholderTextColor={colors.inkSoft}
-            style={styles.input}
-            accessibilityLabel="Callback phone number"
-          />
-          <PrimaryButton
-            label="Request a callback"
-            disabled={phone.replace(/\D/g, "").length < 8}
-            onPress={() => setCallbackNoted(true)}
-          />
-          {callbackNoted ? (
-            <Text style={styles.good}>
-              Callback noted for {city ?? "any city"}. No caregiver was added.
-            </Text>
-          ) : null}
+          <Text style={styles.cardTitle}>Riya Kapoor</Text>
+          <Text style={styles.body}>Verified customer on this account.</Text>
         </View>
-      ) : (
-        matches.map((provider) => {
-          const travel = travelFeeInr(provider.distanceKm);
-          return (
-            <Pressable
-              key={provider.id}
-              accessibilityRole="button"
-              onPress={() =>
-                navigation.navigate("Quote", {
-                  providerId: provider.id,
-                  catalogueId: item.id,
-                })
-              }
-              style={styles.card}
-            >
-              <Text style={styles.cardTitle}>{provider.name}</Text>
-              <Text style={styles.meta}>
-                {provider.city} · {provider.distanceKm} km · {provider.years} years · {provider.rating.toFixed(1)}
-              </Text>
-              <Text style={styles.price}>{inr(provider.hourlyRate)} / hour</Text>
-              <Text style={travel > 0 ? styles.priceDeep : styles.meta}>
-                {travel > 0 ? `Travel ${inr(travel)}` : "Travel free"}
-              </Text>
-              <Text style={styles.body}>{provider.skills.join(", ")}</Text>
-            </Pressable>
-          );
-        })
-      )}
+      ) : null}
+
+      {step === 1 && person ? (
+        <View style={styles.wrap}>
+          {person.service_codes.map((code) => {
+            const selected = service === code
+            return (
+              <Pressable key={code} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setService(code)} style={[styles.chip, selected && styles.chipOn]}>
+                <Text style={[styles.chipText, selected && styles.chipTextOn]}>{serviceTitle(code)}</Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
+
+      {step === 2 ? (
+        <>
+          <Text style={styles.body}>The day is stored on the booking. Leave it blank if you have not chosen one. Use YYYY-MM-DD.</Text>
+          <TextInput
+            value={visitDate}
+            onChangeText={setVisitDate}
+            style={styles.input}
+            accessibilityLabel="Visit date"
+            placeholder="2026-12-14"
+            placeholderTextColor={palette.inkSoft}
+            autoCapitalize="none"
+          />
+          <View style={styles.wrap}>
+            {HOURS.map((value) => {
+              const selected = hours === value
+              return (
+                <Pressable key={value} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setHours(value)} style={[styles.chip, selected && styles.chipOn]}>
+                  <Text style={[styles.chipText, selected && styles.chipTextOn]}>{value} hours</Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <Text style={styles.body}>The visit is in {person?.public_area ?? "the professional’s listed area"}. A street address is not stored on the booking.</Text>
+      ) : null}
+
+      {step === 4 ? (
+        <>
+          <Text style={styles.body}>First 5 km of travel is included. Then ₹20 for each extra kilometre. CareVia’s 15% comes from the caregiver payout.</Text>
+          <Text style={styles.meta}>{visitDate ? `Visit date ${visitDate}` : "No visit date chosen"} · {person?.public_area}</Text>
+          {quote ? (
+            <Receipt
+              serviceFeePaise={quote.service_fee_paise}
+              travelFeePaise={quote.travel_fee_paise}
+              customerPaysPaise={quote.customer_pays_paise}
+            />
+          ) : (
+            <Text style={styles.body}>{error || "Loading the CareVia quote…"}</Text>
+          )}
+        </>
+      ) : null}
+
+      {error && step !== 4 ? <Text style={styles.danger}>{error}</Text> : null}
+
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <SecondaryButton label={step === 0 ? "Back" : "Back"} onPress={() => (step === 0 ? navigation.goBack() : setStep((value) => value - 1))} />
+        </View>
+        <View style={{ flex: 1 }}>
+          {step < 4 ? (
+            <PrimaryButton label="Continue" disabled={(step === 1 && !service) || (step === 2 && !visitDateOk(visitDate))} onPress={() => setStep((value) => value + 1)} />
+          ) : (
+            <PrimaryButton
+              label={paying ? "Storing…" : quote ? `Pay ${inrFromPaise(quote.customer_pays_paise)}` : "Pay in sandbox"}
+              disabled={!quote || paying}
+              onPress={() => void pay()}
+            />
+          )}
+        </View>
+      </View>
     </Screen>
-  );
+  )
 }

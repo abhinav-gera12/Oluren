@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { colors, inr, type Quote } from "../domain";
-import { styles } from "../theme";
+import { inrFromPaise } from "../api";
+import { useTheme } from "../theme";
 
 export function Screen({
   children,
@@ -12,6 +12,7 @@ export function Screen({
   children: ReactNode;
   lightStatus?: boolean;
 }) {
+  const { styles, mode } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView
@@ -24,7 +25,7 @@ export function Screen({
         },
       ]}
     >
-      <StatusBar style={lightStatus ? "light" : "dark"} />
+      <StatusBar style={lightStatus || mode === "dark" ? "light" : "dark"} />
       {children}
     </ScrollView>
   );
@@ -39,6 +40,7 @@ export function PrimaryButton({
   onPress: () => void;
   disabled?: boolean;
 }) {
+  const { styles } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,17 +61,23 @@ export function PrimaryButton({
 export function SecondaryButton({
   label,
   onPress,
+  disabled,
 }: {
   label: string;
   onPress: () => void;
+  disabled?: boolean;
 }) {
+  const { styles, palette } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.secondaryButton,
-        pressed && { backgroundColor: colors.sand },
+        disabled && styles.buttonDisabled,
+        pressed && !disabled && { backgroundColor: palette.sand },
       ]}
     >
       <Text style={styles.secondaryText}>{label}</Text>
@@ -77,16 +85,22 @@ export function SecondaryButton({
   );
 }
 
-export function Receipt({ quote }: { quote: Quote }) {
+export function Receipt({
+  serviceFeePaise,
+  travelFeePaise,
+  customerPaysPaise,
+}: {
+  serviceFeePaise: number
+  travelFeePaise: number
+  customerPaysPaise: number
+}) {
+  const { styles } = useTheme();
   return (
     <View style={styles.card}>
-      <MoneyRow label="Care" value={inr(quote.careInr)} />
-      <MoneyRow label="Travel" value={inr(quote.travelInr)} accent />
-      <MoneyRow label="Platform fee (5%)" value={inr(quote.platformFeeInr)} />
+      <MoneyRow label="Service fee" value={inrFromPaise(serviceFeePaise)} />
+      <MoneyRow label="Travel fee" value={inrFromPaise(travelFeePaise)} />
       <View style={styles.divider} />
-      <MoneyRow label="Customer total" value={inr(quote.customerPaysInr)} accent strong />
-      <MoneyRow label="Caregiver receives" value={inr(quote.caregiverReceivesInr)} />
-      <MoneyRow label="Platform keeps" value={inr(quote.platformKeepsInr)} />
+      <MoneyRow label="Total due" value={inrFromPaise(customerPaysPaise)} strong />
     </View>
   );
 }
@@ -102,6 +116,7 @@ function MoneyRow({
   accent?: boolean;
   strong?: boolean;
 }) {
+  const { styles, palette } = useTheme();
   return (
     <View style={styles.row}>
       <Text style={[styles.rowLabel, strong && styles.rowStrong]}>{label}</Text>
@@ -109,7 +124,7 @@ function MoneyRow({
         style={[
           styles.rowValue,
           strong && styles.rowStrong,
-          accent && { color: colors.clay },
+          accent && { color: palette.clay },
         ]}
       >
         {value}

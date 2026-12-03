@@ -1,0 +1,13 @@
+---
+description: CareVia Expo app conventions, navigation, and the phone join page
+globs: apps/mobile/**/*
+alwaysApply: false
+---
+
+# Phone app
+
+- Navigation is React Navigation in `App.tsx`. Do not add Expo Router or a `src/app` directory.
+- Add packages with `npx expo install`, from `apps/mobile`.
+- `http://localhost:8081/qrcode` is the join page: network address, Expo Go code, phone-browser address, and the API address. A phone cannot use `localhost`.
+- When the phone opens the app from this computer’s network address, API calls go to port 8000 on that same address. Keep an explicit non-local `EXPO_PUBLIC_API_URL` when one is set.
+- Check types with `.\node_modules\.bin\tsc.cmd --noEmit`.

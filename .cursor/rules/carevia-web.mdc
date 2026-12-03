@@ -1,0 +1,13 @@
+---
+description: CareVia website conventions for the Next.js app
+globs: apps/web/**/*
+alwaysApply: false
+---
+
+# Website
+
+- The customer site is `apps/web`. Dev server: `pnpm dev` at http://localhost:3000.
+- Read `apps/web/AGENTS.md` before using a Next.js API. This app is on a newer Next than most training data.
+- Theme class and `carevia-color-mode` are set before first paint in `app/layout.tsx` and `app/color-mode.tsx`. Do not start the page in light mode and switch it after paint.
+- Prices shown on screen come from `lib/carevia-api.ts`. Do not recompute them in the component.
+- For layout or copy, follow `.cursor/skills/carevia-unslop`.
