@@ -3,25 +3,33 @@ import { Pressable, ScrollView, Text, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { inrFromPaise } from "../api";
-import { useTheme } from "../theme";
+import { Spacing, useTheme } from "../theme";
+import { useBottomNavBarInset } from "./common/BottomNavBar";
 
 export function Screen({
   children,
   lightStatus,
+  tabBar = false,
+  bottomInset = 0,
 }: {
   children: ReactNode;
   lightStatus?: boolean;
+  /** Leave room for the sibling bottom tab bar. */
+  tabBar?: boolean;
+  bottomInset?: number;
 }) {
   const { styles, mode } = useTheme();
   const insets = useSafeAreaInsets();
+  const navInset = useBottomNavBarInset(Spacing.xxl);
+  const tabPad = tabBar ? navInset : 0;
   return (
     <ScrollView
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: lightStatus ? 16 : insets.top + 20,
-          paddingBottom: insets.bottom + 28,
+          paddingTop: lightStatus ? Spacing.lg : insets.top + Spacing.lg,
+          paddingBottom: Math.max(insets.bottom + Spacing.xxl, tabPad) + bottomInset,
         },
       ]}
     >

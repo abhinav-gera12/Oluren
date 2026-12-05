@@ -12,10 +12,11 @@ import {
   type CareQuote,
   type Professional,
 } from "../api"
+import { PrimaryButton, Receipt, Screen, ScreenHeader, SecondaryButton } from "../components"
 import { HOURS } from "../domain"
-import type { RootStackParamList } from "../navigation"
+import type { AppStackParamList } from "../navigation/types"
+import { useSession } from "../session"
 import { useTheme } from "../theme"
-import { PrimaryButton, Receipt, Screen, SecondaryButton } from "../components/ui"
 
 const STEPS = ["Patient", "Care", "Schedule", "Location", "Review"] as const
 
@@ -27,11 +28,14 @@ function visitDateOk(value: string) {
   return parsed.getFullYear() === year && parsed.getMonth() === month - 1 && parsed.getDate() === day
 }
 
-type Props = NativeStackScreenProps<RootStackParamList, "Book">
+type Props = NativeStackScreenProps<AppStackParamList, "Book">
 
 export function BookScreen({ navigation, route }: Props) {
   const { professionalId } = route.params
+  const { user } = useSession()
   const { styles, palette } = useTheme()
+  const customerName = user?.displayName ?? "Riya Kapoor"
+  const customerId = user?.customerId ?? "riya"
   const [person, setPerson] = useState<Professional | null>(null)
   const [step, setStep] = useState(0)
   const [service, setService] = useState(route.params.serviceCode ?? "")
@@ -80,7 +84,7 @@ export function BookScreen({ navigation, route }: Props) {
     setPaying(true)
     setError("")
     try {
-      const opened = await createBooking(quote.id, visitDate || undefined)
+      const opened = await createBooking(quote.id, visitDate || undefined, customerId)
       const paid = await confirmSandboxPayment(opened.id, `mobile-${opened.id}-${Date.now()}`)
       setPaidReference(paid.booking.reference)
       setPaidState(paid.booking.state)
@@ -93,8 +97,8 @@ export function BookScreen({ navigation, route }: Props) {
 
   if (paidReference) {
     return (
-      <Screen lightStatus>
-        <Text style={styles.cardTitle}>Payment received.</Text>
+      <Screen>
+        <ScreenHeader title="Payment received" includeSafeArea={false} />
         <Text style={styles.body}>
           {person?.name ?? "The professional"} still has to accept. Reference {paidReference}. Status {paidState}.
         </Text>
@@ -105,15 +109,18 @@ export function BookScreen({ navigation, route }: Props) {
   }
 
   return (
-    <Screen lightStatus>
-      <Text style={styles.section}>Step {step + 1} of {STEPS.length}</Text>
-      <Text style={styles.cardTitle}>{STEPS[step]}</Text>
+    <Screen>
+      <ScreenHeader
+        title={STEPS[step]}
+        subtitle={`Step ${step + 1} of ${STEPS.length}`}
+        onBackPress={() => (step === 0 ? navigation.goBack() : setStep((value) => value - 1))}
+      />
       {!person && !error ? <Text style={styles.body}>Loading the CareVia profile…</Text> : null}
       {person ? <Text style={styles.meta}>{person.name} · {person.role}</Text> : null}
 
       {step === 0 ? (
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Riya Kapoor</Text>
+          <Text style={styles.cardTitle}>{customerName}</Text>
           <Text style={styles.body}>Verified customer on this account.</Text>
         </View>
       ) : null}

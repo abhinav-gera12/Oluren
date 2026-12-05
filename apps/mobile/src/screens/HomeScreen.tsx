@@ -1,155 +1,195 @@
-import { useEffect, useState } from "react"
-import { Pressable, Text, View } from "react-native"
+import { useCallback, useEffect, useState } from "react"
+import { Text, View } from "react-native"
+import { useFocusEffect } from "@react-navigation/native"
 import type { NativeStackScreenProps } from "@react-navigation/native-stack"
 import {
   getCatalogue,
   inrFromPaise,
+  listBookings,
   listProfessionals,
-  serviceTitle,
+  type CareBooking,
   type Professional,
 } from "../api"
-import { BRAND } from "../domain"
-import type { RootStackParamList } from "../navigation"
-import { useSession, type CareRole } from "../session"
+import { AppTabLayout, EmptyState, PrimaryButton, SecondaryButton } from "../components"
+import type { AppStackParamList } from "../navigation/types"
+import { useSession } from "../session"
 import { useTheme } from "../theme"
-import { PrimaryButton, Screen, SecondaryButton } from "../components/ui"
 
-const ROLES: CareRole[] = ["Customer", "Provider", "Admin"]
-const ROLE_LABEL: Record<CareRole, string> = {
-  Customer: "Customer",
-  Provider: "Healthcare professional",
-  Admin: "Platform admin",
-}
-
-type Props = NativeStackScreenProps<RootStackParamList, "Home">
+type Props = NativeStackScreenProps<AppStackParamList, "Home">
 
 export function HomeScreen({ navigation }: Props) {
-  const { role, setRole } = useSession()
-  const { styles, mode, toggleMode } = useTheme()
-  const [cities, setCities] = useState(["Chandigarh", "Mohali", "Panchkula"])
-  const [city, setCity] = useState("Chandigarh")
-  const [service, setService] = useState("All services")
-  const [services, setServices] = useState<{ code: string; name: string }[]>([])
+  const { role, user } = useSession()
+
+  if (role === "Provider") {
+    return <ProviderHome navigation={navigation} professionalId={user?.professionalId} name={user?.displayName} />
+  }
+  if (role === "Admin") {
+    return <AdminHome navigation={navigation} name={user?.displayName} />
+  }
+  return <CustomerHome navigation={navigation} name={user?.displayName} />
+}
+
+function CustomerHome({
+  navigation,
+  name,
+}: {
+  navigation: Props["navigation"]
+  name?: string
+}) {
+  const { styles } = useTheme()
+  const [city] = useState("Chandigarh")
   const [people, setPeople] = useState<Professional[]>([])
-  const [error, setError] = useState("")
+  const [bookings, setBookings] = useState<CareBooking[]>([])
+
+  useEffect(() => {
+    listProfessionals(city)
+      .then((result) => setPeople(result.professionals))
+      .catch(() => setPeople([]))
+  }, [city])
+
+  useFocusEffect(useCallback(() => {
+    listBookings()
+      .then((result) => setBookings(result.bookings))
+      .catch(() => setBookings([]))
+  }, []))
+
+  const latest = bookings[0]
+  const firstName = name?.split(" ")[0]
+
+  return (
+    <AppTabLayout
+      title={firstName ? `${firstName}’s care` : "Home"}
+      subtitle="Trusted care for your loved ones, right at home."
+    >
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Nearby professionals</Text>
+        <Text style={styles.body}>
+          {people.length} approved professional{people.length === 1 ? "" : "s"} in {city}. Travel’s first 5 km are included.
+        </Text>
+      </View>
+
+      {latest ? (
+        <View style={styles.card}>
+          <Text style={styles.section}>Latest booking</Text>
+          <Text style={styles.cardTitle}>{latest.service_name}</Text>
+          <Text style={styles.meta}>
+            {latest.reference} · {latest.state} · {latest.professional_name}
+          </Text>
+          <Text style={styles.price}>{inrFromPaise(latest.customer_pays_paise)}</Text>
+        </View>
+      ) : (
+        <EmptyState
+          title="No booking is on file yet"
+          body="A visit is confirmed only after payment and professional acceptance."
+        />
+      )}
+
+      <PrimaryButton label="Find care" onPress={() => navigation.navigate("Find")} />
+      <SecondaryButton label="My bookings" onPress={() => navigation.navigate("Bookings")} />
+    </AppTabLayout>
+  )
+}
+
+function ProviderHome({
+  navigation,
+  professionalId,
+  name,
+}: {
+  navigation: Props["navigation"]
+  professionalId?: string
+  name?: string
+}) {
+  const { styles } = useTheme()
+  const [bookings, setBookings] = useState<CareBooking[]>([])
+
+  useFocusEffect(useCallback(() => {
+    listBookings(professionalId)
+      .then((result) => setBookings(result.bookings))
+      .catch(() => setBookings([]))
+  }, [professionalId]))
+
+  const paid = bookings.filter((item) => item.state === "PAID")
+  const accepted = bookings.filter((item) => item.state === "ACCEPTED")
+  const payout = accepted.reduce((sum, item) => sum + item.caregiver_receives_paise, 0)
+  const firstName = name?.split(" ")[0]
+
+  return (
+    <AppTabLayout
+      title={firstName ? `${firstName}’s day` : "Provider home"}
+      subtitle="Paid visits wait for your answer."
+    >
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{paid.length} paid request{paid.length === 1 ? "" : "s"}</Text>
+        <Text style={styles.body}>Waiting for your answer. Accepting confirms the visit.</Text>
+      </View>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{accepted.length} accepted</Text>
+        <Text style={styles.meta}>Payout on accepted: {inrFromPaise(payout)}</Text>
+        <Text style={styles.body}>Amounts come from CareVia. Commission is already taken from the caregiver payout.</Text>
+      </View>
+      {paid[0] ? (
+        <View style={styles.card}>
+          <Text style={styles.section}>Needs an answer</Text>
+          <Text style={styles.cardTitle}>{paid[0].service_name}</Text>
+          <Text style={styles.meta}>
+            {paid[0].reference} · {paid[0].duration_hours} hours · {paid[0].public_area}
+          </Text>
+        </View>
+      ) : null}
+      <PrimaryButton label="Open visits" onPress={() => navigation.navigate("Bookings")} />
+    </AppTabLayout>
+  )
+}
+
+function AdminHome({
+  navigation,
+  name,
+}: {
+  navigation: Props["navigation"]
+  name?: string
+}) {
+  const { styles } = useTheme()
+  const [bookings, setBookings] = useState<CareBooking[]>([])
+  const [professionalCount, setProfessionalCount] = useState(0)
 
   useEffect(() => {
     getCatalogue()
-      .then((catalogue) => {
-        setCities(catalogue.cities.map((item) => item.name))
-        setServices(catalogue.services)
+      .then((catalogue) =>
+        Promise.all(
+          catalogue.cities.map((city) =>
+            listProfessionals(city.name).catch(() => ({ professionals: [] as Professional[] })),
+          ),
+        ),
+      )
+      .then((results) => {
+        const ids = new Set(results.flatMap((result) => result.professionals.map((person) => person.id)))
+        setProfessionalCount(ids.size)
       })
-      .catch(() => setCities(["Chandigarh", "Mohali", "Panchkula"]))
+      .catch(() => setProfessionalCount(0))
   }, [])
 
-  useEffect(() => {
-    const code = services.find((item) => item.name === service)?.code
-    listProfessionals(city, service === "All services" ? undefined : code)
-      .then((result) => {
-        setPeople(result.professionals)
-        setError("")
-      })
-      .catch((reason: unknown) => {
-        setPeople([])
-        setError(reason instanceof Error ? reason.message : "CareVia could not load professionals.")
-      })
-  }, [city, service, services])
+  useFocusEffect(useCallback(() => {
+    listBookings()
+      .then((result) => setBookings(result.bookings))
+      .catch(() => setBookings([]))
+  }, []))
+
+  const total = bookings.reduce((sum, item) => sum + item.customer_pays_paise, 0)
 
   return (
-    <Screen>
-      <Pressable accessibilityRole="button" onPress={toggleMode} style={styles.chip}><Text style={styles.chipText}>{mode === "dark" ? "Light mode" : "Dark mode"}</Text></Pressable>
-      <Text style={styles.wordmark} accessibilityRole="header">{BRAND.name}</Text>
-      <Text style={styles.tagline}>{BRAND.line}</Text>
-      <Text style={styles.section}>Workspace</Text>
-      <View style={styles.wrap}>
-        {ROLES.map((item) => {
-          const selected = role === item
-          return (
-            <Pressable
-              key={item}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => setRole(item)}
-              style={[styles.chip, selected && styles.chipOn]}
-            >
-              <Text style={[styles.chipText, selected && styles.chipTextOn]}>{ROLE_LABEL[item]}</Text>
-            </Pressable>
-          )
-        })}
+    <AppTabLayout
+      title={name ? `${name}’s console` : "Operations"}
+      subtitle="Marketplace bookings and approved professionals."
+    >
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{bookings.length} booking{bookings.length === 1 ? "" : "s"} on file</Text>
+        <Text style={styles.meta}>Customer totals stored: {inrFromPaise(total)}</Text>
       </View>
-
-      {role === "Customer" ? (
-        <>
-          <Text style={styles.section}>Where</Text>
-          <View style={styles.wrap}>
-            {cities.map((name) => {
-              const selected = city === name
-              return (
-                <Pressable
-                  key={name}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => setCity(name)}
-                  style={[styles.chip, selected && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextOn]}>{name}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
-          <Text style={styles.section}>Care</Text>
-          <View style={styles.wrap}>
-            {["All services", ...services.map((item) => item.name)].map((name) => {
-              const selected = service === name
-              return (
-                <Pressable
-                  key={name}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
-                  onPress={() => setService(name)}
-                  style={[styles.chip, selected && styles.chipOn]}
-                >
-                  <Text style={[styles.chipText, selected && styles.chipTextOn]}>{name}</Text>
-                </Pressable>
-              )
-            })}
-          </View>
-          <Text style={styles.meta}>{people.length} {people.length === 1 ? "professional" : "professionals"} in {city}</Text>
-          {error ? <Text style={styles.danger}>{error}</Text> : null}
-          {people.length === 0 ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>No approved professional is listed in {city}.</Text>
-              <Text style={styles.body}>CareVia only shows profiles it has approved.</Text>
-            </View>
-          ) : people.map((person) => (
-            <View key={person.id} style={styles.card}>
-              <Text style={styles.cardTitle}>{person.name}</Text>
-              <Text style={styles.meta}>{person.role} · {person.public_area} · {person.road_distance_km} km · {person.years} years</Text>
-              <Text style={styles.price}>{inrFromPaise(person.hourly_rate_paise)} / hour</Text>
-              <Text style={styles.body}>{person.service_codes.map(serviceTitle).join(", ")}</Text>
-              <Text style={styles.meta}>Travel is added when CareVia quotes the visit.</Text>
-              <PrimaryButton label="Book" onPress={() => {
-                const code = services.find((item) => item.name === service)?.code
-                navigation.navigate("Book", {
-                  professionalId: person.id,
-                  serviceCode: code && person.service_codes.includes(code) ? code : undefined,
-                })
-              }} />
-            </View>
-          ))}
-        </>
-      ) : (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>{role === "Provider" ? "Simran’s requests" : "Marketplace bookings"}</Text>
-          <Text style={styles.body}>
-            {role === "Provider"
-              ? "Paid visits wait for Simran to accept. Declining records the refund."
-              : "Amounts on this list are the customer totals CareVia stored."}
-          </Text>
-        </View>
-      )}
-
-      <SecondaryButton label={role === "Provider" ? "My visits" : "My bookings"} onPress={() => navigation.navigate("Bookings")} />
-    </Screen>
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>{professionalCount} approved professional{professionalCount === 1 ? "" : "s"}</Text>
+        <Text style={styles.body}>CareVia only lists profiles it has approved in Chandigarh, Mohali, and Panchkula.</Text>
+      </View>
+      <PrimaryButton label="View payments" onPress={() => navigation.navigate("Bookings")} />
+    </AppTabLayout>
   )
 }

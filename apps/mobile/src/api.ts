@@ -137,10 +137,10 @@ export function createQuote(input: { professional_id: string; service_code: stri
   return postJson<CareQuote>("/api/quotes", input)
 }
 
-export function createBooking(quoteId: number, preferredOn?: string) {
+export function createBooking(quoteId: number, preferredOn?: string, customerId = "riya") {
   return postJson<CareBooking>("/api/bookings", {
     quote_id: quoteId,
-    customer_id: "riya",
+    customer_id: customerId,
     ...(preferredOn ? { preferred_on: preferredOn } : {}),
   })
 }

@@ -1,8 +1,11 @@
-import { createContext, createElement, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, createElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Platform, StyleSheet } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { colors, darkColors, type Palette } from "./domain";
+import { FontSize, LineHeight, Radius, Spacing } from "./theme/tokens";
 
 export { colors };
+export { FontSize, IconSize, LineHeight, Radius, Spacing } from "./theme/tokens";
 
 export type ColorMode = "light" | "dark";
 
@@ -21,43 +24,55 @@ export function makeStyles(palette: Palette) {
     backgroundColor: palette.paper,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingBottom: 32,
-    gap: 14,
+    paddingHorizontal: Spacing.xxl,
+    paddingBottom: Spacing.xxxl,
+    gap: Spacing.mdPlus,
   },
   wordmark: {
     fontFamily: serif,
-    fontSize: 46,
-    lineHeight: 52,
+    fontSize: 40,
+    lineHeight: 46,
     color: palette.wordmark,
     letterSpacing: -0.4,
   },
   pronounce: {
     marginTop: -6,
     color: palette.inkSoft,
-    fontSize: 15,
+    fontSize: FontSize.md,
     letterSpacing: 0.4,
   },
   tagline: {
     color: palette.ink,
-    fontSize: 20,
-    lineHeight: 28,
+    fontSize: FontSize.xl,
+    lineHeight: LineHeight.xl,
     maxWidth: 340,
+  },
+  pageTitle: {
+    color: palette.ink,
+    fontSize: FontSize.xl,
+    lineHeight: LineHeight.xl,
+    fontWeight: "600",
+  },
+  pageSubtitle: {
+    color: palette.inkSoft,
+    fontSize: FontSize.xs,
+    lineHeight: LineHeight.xs,
+    fontWeight: "500",
   },
   section: {
     color: palette.inkSoft,
-    fontSize: 13,
+    fontSize: FontSize.sm,
     letterSpacing: 0.6,
     textTransform: "uppercase",
-    marginTop: 6,
+    marginTop: Spacing.xs,
   },
   card: {
     backgroundColor: palette.foam,
     borderColor: palette.line,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    gap: 6,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.xs,
   },
   cardSelected: {
     borderColor: palette.spruce,
@@ -65,40 +80,41 @@ export function makeStyles(palette: Palette) {
   },
   cardTitle: {
     color: palette.ink,
-    fontSize: 17,
+    fontSize: FontSize.lg,
+    lineHeight: LineHeight.lg,
     fontWeight: "600",
   },
   body: {
     color: palette.inkSoft,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.md,
+    lineHeight: LineHeight.lg,
   },
   ink: {
     color: palette.ink,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.md,
+    lineHeight: LineHeight.lg,
   },
   price: {
     color: palette.clay,
-    fontSize: 16,
+    fontSize: FontSize.lg,
     fontWeight: "600",
   },
   priceDeep: {
     color: palette.clayDeep,
-    fontSize: 13,
+    fontSize: FontSize.sm,
   },
   meta: {
     color: palette.inkSoft,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: FontSize.sm,
+    lineHeight: LineHeight.sm,
   },
   button: {
     backgroundColor: palette.spruce,
-    borderRadius: 14,
-    minHeight: 52,
+    borderRadius: Radius.md,
+    minHeight: Spacing.control,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing.lg,
   },
   buttonPressed: {
     backgroundColor: palette.moss,
@@ -108,36 +124,36 @@ export function makeStyles(palette: Palette) {
   },
   buttonText: {
     color: palette.onTeal,
-    fontSize: 16,
+    fontSize: FontSize.lg,
     fontWeight: "600",
   },
   secondaryButton: {
     backgroundColor: palette.foam,
-    borderRadius: 14,
-    minHeight: 52,
+    borderRadius: Radius.md,
+    minHeight: Spacing.control,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: Spacing.lg,
     borderWidth: 1,
     borderColor: palette.spruce,
   },
   secondaryText: {
     color: palette.wordmark,
-    fontSize: 16,
+    fontSize: FontSize.lg,
     fontWeight: "600",
   },
   wrap: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    gap: Spacing.sm,
   },
   chip: {
     backgroundColor: palette.foam,
     borderColor: palette.line,
     borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.sm,
   },
   chipOn: {
     backgroundColor: palette.spruce,
@@ -145,7 +161,7 @@ export function makeStyles(palette: Palette) {
   },
   chipText: {
     color: palette.ink,
-    fontSize: 14,
+    fontSize: FontSize.md,
   },
   chipTextOn: {
     color: palette.onTeal,
@@ -155,42 +171,42 @@ export function makeStyles(palette: Palette) {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "baseline",
-    gap: 12,
-    paddingVertical: 6,
+    gap: Spacing.md,
+    paddingVertical: Spacing.xs,
   },
   rowLabel: {
     color: palette.inkSoft,
-    fontSize: 15,
+    fontSize: FontSize.md,
     flex: 1,
   },
   rowValue: {
     color: palette.ink,
-    fontSize: 15,
+    fontSize: FontSize.md,
     fontVariant: ["tabular-nums"],
   },
   rowStrong: {
     color: palette.ink,
-    fontSize: 17,
+    fontSize: FontSize.lg,
     fontWeight: "700",
   },
   divider: {
     height: 1,
     backgroundColor: palette.line,
-    marginVertical: 4,
+    marginVertical: Spacing.xs,
   },
   confirm: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: Spacing.md,
     backgroundColor: palette.foam,
     borderColor: palette.line,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
   },
   step: {
     flexDirection: "row",
-    gap: 12,
+    gap: Spacing.md,
     alignItems: "flex-start",
   },
   stepMark: {
@@ -213,33 +229,40 @@ export function makeStyles(palette: Palette) {
   },
   stepIndex: {
     color: palette.inkSoft,
-    fontSize: 13,
+    fontSize: FontSize.sm,
     fontWeight: "600",
   },
   stepIndexOn: {
     color: palette.onTeal,
-    fontSize: 13,
+    fontSize: FontSize.sm,
     fontWeight: "600",
   },
   input: {
     backgroundColor: palette.foam,
     borderColor: palette.line,
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
     color: palette.ink,
-    fontSize: 16,
+    fontSize: FontSize.lg,
+    minHeight: Spacing.control,
+  },
+  inputLabel: {
+    color: palette.ink,
+    fontSize: FontSize.sm,
+    fontWeight: "600",
+    marginBottom: Spacing.xs,
   },
   good: {
     color: palette.good,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.md,
+    lineHeight: LineHeight.lg,
   },
   danger: {
     color: palette.danger,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: FontSize.md,
+    lineHeight: LineHeight.lg,
   },
   });
 }
@@ -253,27 +276,55 @@ const ThemeContext = createContext<{
 
 const MODE_KEY = "carevia-color-mode"
 
-function storedMode(): ColorMode {
+function webStoredMode(): ColorMode {
   try {
     const saved = globalThis.localStorage?.getItem(MODE_KEY)
     if (saved === "dark" || saved === "light") return saved
   } catch {
-    /* A native build has no localStorage. */
+    /* Ignore storage access errors. */
   }
   return "light"
 }
 
+async function persistMode(mode: ColorMode) {
+  try {
+    await AsyncStorage.setItem(MODE_KEY, mode)
+  } catch {
+    /* Persistence is best-effort. */
+  }
+  try {
+    globalThis.localStorage?.setItem(MODE_KEY, mode)
+  } catch {
+    /* Web-only mirror for the existing key. */
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [mode, setMode] = useState<ColorMode>(storedMode)
+  const [mode, setMode] = useState<ColorMode>(webStoredMode)
   const palette = mode === "dark" ? darkColors : colors
   const styles = useMemo(() => makeStyles(palette), [palette])
+
+  useEffect(() => {
+    let cancelled = false
+    AsyncStorage.getItem(MODE_KEY)
+      .then((saved) => {
+        if (!cancelled && (saved === "dark" || saved === "light")) setMode(saved)
+      })
+      .catch(() => {
+        /* Keep the current mode. */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   const value = useMemo(() => ({
     mode,
     palette,
     styles,
     toggleMode: () => setMode((current) => {
       const next = current === "dark" ? "light" : "dark"
-      try { globalThis.localStorage?.setItem(MODE_KEY, next) } catch { /* Native builds keep the choice for this session. */ }
+      void persistMode(next)
       return next
     }),
   }), [mode, palette, styles])
