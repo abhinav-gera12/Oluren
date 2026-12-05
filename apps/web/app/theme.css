@@ -10,15 +10,16 @@
   --teal-dark: #125c53;
 }
 
-.dark {
+html.dark {
   color-scheme: dark;
-  --canvas: #17211d;
+  --canvas: #000000;
+  --background: #000000;
   --ink: #edf4f0;
-  --muted: #a3b2aa;
-  --line: #34443d;
-  --surface: #1f2c27;
-  --surface-soft: #293a33;
-  --mint: #293a33;
+  --muted: #a8b3ad;
+  --line: #2f2f2f;
+  --surface: #1a1a1a;
+  --surface-soft: #242424;
+  --mint: #242424;
 }
 
 .app-shell {
@@ -391,16 +392,16 @@ html.theme-ready .app-shell {
   outline-offset: 3px;
 }
 
-.dark body,
-.dark .app-shell,
-.dark .workspace,
-.dark .side-rail,
-.dark .main-content,
-.dark .hero,
-.dark .dashboard-page,
-.dark .search-page,
-.dark .detail-page {
-  background: var(--canvas);
+html.dark body,
+html.dark .app-shell,
+html.dark .workspace,
+html.dark .side-rail,
+html.dark .main-content,
+html.dark .hero,
+html.dark .dashboard-page,
+html.dark .search-page,
+html.dark .detail-page {
+  background: #000000;
   color: var(--ink);
 }
 
@@ -413,6 +414,7 @@ html.theme-ready .app-shell {
 .dark .content-card,
 .dark .stat-card,
 .dark .care-bubble,
+.dark .how-section,
 .dark .ant-modal-content,
 .dark .ant-drawer-content,
 .dark .ant-dropdown-menu,
@@ -423,6 +425,58 @@ html.theme-ready .app-shell {
   background: var(--surface);
   border-color: var(--line);
   color: var(--ink);
+}
+
+.dark .how-section {
+  background: #141414;
+  border: 1px solid var(--line);
+}
+
+.dark .how-step {
+  border-color: #2f2f2f;
+}
+
+.dark .how-step b {
+  color: var(--ink);
+}
+
+.dark .step-no,
+.dark .step-check {
+  color: #86c3aa;
+}
+
+.dark .how-step p {
+  color: var(--muted);
+}
+
+.dark .mint {
+  background: #24332e;
+  color: #86c3aa;
+}
+
+.dark .peach {
+  background: #332b24;
+  color: #d4a57a;
+}
+
+.dark .lilac {
+  background: #2c2b38;
+  color: #b0aad4;
+}
+
+.dark .blue {
+  background: #243038;
+  color: #8fb4c4;
+}
+
+.dark .sand {
+  background: #322e24;
+  color: #c4ae78;
+}
+
+.dark .rose {
+  background: #332826;
+  color: #d4a09a;
 }
 
 .dark .topbar,

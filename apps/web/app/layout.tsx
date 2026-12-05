@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from 'next'
 import { cookies } from 'next/headers'
 import { ColorModeProvider, type ColorMode } from './color-mode'
 import './globals.css'
+import './theme.css'
 
 const colorModeScript = `(function(){try{var k='carevia-color-mode';var m=localStorage.getItem(k);if(m!=='dark'&&m!=='light')m=document.documentElement.classList.contains('dark')?'dark':'light';var h=document.documentElement;h.classList.remove('light','dark');h.classList.add(m);h.style.colorScheme=m;}catch(e){}})();`
 
@@ -43,6 +44,12 @@ export default async function RootLayout({
   return (
     <html lang="en" className={mode} style={{ colorScheme: mode }} suppressHydrationWarning>
       <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap"
+          rel="stylesheet"
+        />
         <script dangerouslySetInnerHTML={{ __html: colorModeScript }} />
       </head>
       <body className="antialiased">

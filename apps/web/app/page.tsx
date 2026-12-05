@@ -20,9 +20,6 @@ import {
   StarFilled, TeamOutlined, UserOutlined, WalletOutlined, WomanOutlined, FileTextOutlined, ArrowRightOutlined,
   PhoneOutlined, BellOutlined, FilterOutlined, SwapOutlined, SunOutlined, MoonOutlined, DownOutlined,
 } from '@ant-design/icons'
-import './carevia.css'
-import './theme.css'
-
 const categoryVisuals = [
   { icon: <MedicineBoxOutlined />, title: 'Home nursing', code: 'home_nursing', desc: 'Skilled nursing, right at home', color: 'mint' },
   { icon: <HeartOutlined />, title: 'Elderly care', code: 'elderly_care', desc: 'Thoughtful daily support', color: 'peach' },
@@ -140,5 +137,5 @@ function CareViaScreen({ colorMode, setColorMode }: { colorMode: 'light' | 'dark
 
 export default function Page() {
  const { colorMode, setColorMode } = useColorMode()
- return <ConfigProvider theme={{ algorithm: colorMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm, token: { colorPrimary: '#167568', colorInfo: '#167568', borderRadius: 10, fontFamily: "'DM Sans', Arial, sans-serif", controlHeight: 42, colorText: colorMode === 'dark' ? '#edf4f0' : '#25332f', colorBgLayout: colorMode === 'dark' ? '#17211d' : '#f7f8f6', colorBgContainer: colorMode === 'dark' ? '#1f2c27' : '#ffffff', colorBorder: colorMode === 'dark' ? '#34443d' : '#e9eeeb' }, components: { Button: { fontWeight: 600 }, Card: { borderRadiusLG: 16 }, Menu: { itemBorderRadius: 10 } } }}><App><CareViaScreen colorMode={colorMode} setColorMode={setColorMode} /></App></ConfigProvider>
+ return <ConfigProvider theme={{ algorithm: colorMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm, token: { colorPrimary: '#167568', colorInfo: '#167568', borderRadius: 10, fontFamily: "'DM Sans', Arial, sans-serif", controlHeight: 42, colorText: colorMode === 'dark' ? '#edf4f0' : '#25332f', colorBgLayout: colorMode === 'dark' ? '#000000' : '#f7f8f6', colorBgContainer: colorMode === 'dark' ? '#1a1a1a' : '#ffffff', colorBorder: colorMode === 'dark' ? '#2f2f2f' : '#e9eeeb' }, components: { Button: { fontWeight: 600 }, Card: { borderRadiusLG: 16 }, Menu: { itemBorderRadius: 10 } } }}><App><CareViaScreen colorMode={colorMode} setColorMode={setColorMode} /></App></ConfigProvider>
 }
